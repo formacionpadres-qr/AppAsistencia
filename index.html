@@ -212,16 +212,34 @@ function render() {
   pintar();
 }
 
+function diasDesdeHoy(f) {
+  const p = String(f || "").split("-");
+  if (p.length !== 3) return null;
+  const d = new Date(+p[0], +p[1] - 1, +p[2]);
+  const h = new Date(); h.setHours(0, 0, 0, 0);
+  return Math.round((d - h) / 86400000);
+}
+
+// La tablet muestra las sesiones de Campogrande de las últimas dos semanas y las próximas dos.
+function sesionesVisibles() {
+  const base = eventos.filter(e => e.colegio !== "Thezia");
+  let vis = base.filter(e => { const d = diasDesdeHoy(e.fecha); return d === null || (d >= -14 && d <= 14); });
+  if (!vis.length) vis = base.filter(e => { const d = diasDesdeHoy(e.fecha); return d === null || d >= -14; });
+  if (!vis.length) vis = base;
+  return vis.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}
+
 function pintarSesiones() {
   const c = $("lista-sesiones");
   c.textContent = "";
   if (!eventos.length) { c.appendChild(el("div", "vacio", "No hay sesiones. Agrégalas en la hoja “Eventos”.")); return; }
   const h = hoy();
-  eventos.forEach(e => {
+  sesionesVisibles().forEach(e => {
     const b = el("button", "fam");
     const izq = el("div");
     izq.appendChild(el("div", "n", e.nombre));
-    if (e.fecha) izq.appendChild(el("div", "h", e.fecha));
+    const sub = [e.fecha, e.hora ? e.hora + " h" : ""].filter(Boolean).join(" · ");
+    if (sub) izq.appendChild(el("div", "h", sub));
     b.appendChild(izq);
     if (e.fecha === h) b.appendChild(el("span", "badge am", "Hoy"));
     b.addEventListener("click", () => elegirSesion(e.id));
