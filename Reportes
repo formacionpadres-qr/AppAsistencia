@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reportes para familias · Strong Families Talks</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="reporte_assets.js"></script>
+<script src="reporte.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,"Segoe UI",Arial,sans-serif;background:#f3f8fa;color:#333}
+header{background:#00607f;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px}
+header h1{font-size:18px;margin:0;flex:1}
+header a{color:#fff;opacity:.8;font-size:13px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 80px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:16px;margin:0 0 10px;color:#00607f}
+.btn{border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn.p{background:#00607f;color:#fff}.btn.v{background:#12a244;color:#fff}.btn.s{background:#e3edf1;color:#00607f}.btn.a{background:#f5a31a;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#eef6f9;border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;color:#00607f}.stat span{font-size:12px;color:#697078}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=email]{padding:9px 10px;border:1px solid #b5d3df;border-radius:8px;font-size:14px;font-family:inherit}
+label{font-size:13px;color:#555;display:flex;flex-direction:column;gap:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:#697078;font-weight:600;padding:6px 8px;border-bottom:2px solid #b5d3df;position:sticky;top:0;background:#fff}
+td{padding:6px 8px;border-bottom:1px solid #e3edf1}
+.tabla{max-height:420px;overflow:auto;margin-top:10px}
+.ok{color:#12a244;font-weight:700}.warn{color:#c0392b}
+.prog{height:12px;background:#e3edf1;border-radius:6px;overflow:hidden;margin:10px 0}
+.prog div{height:100%;width:0;background:#12a244;transition:width .2s}
+#log{font-size:12px;color:#555;white-space:pre-wrap;max-height:150px;overflow:auto;background:#f7fafb;border-radius:8px;padding:8px;margin-top:8px}
+.msg{font-size:13px;margin-top:8px;min-height:18px}
+.nota{font-size:12px;color:#697078;margin-top:6px}
+#gate{max-width:360px;margin:80px auto}
+#app{display:none}
+</style>
+</head>
+<body>
+<header><h1>Reportes para familias · Colegio Campogrande</h1><a href="./">← Volver a la asistencia</a></header>
+<main>
+<div id="gate" class="card">
+  <h2>Acceso administrador</h2>
+  <label>PIN<input type="password" id="pin" autocomplete="off"></label>
+  <div class="msg warn" id="gate-msg"></div>
+  <button class="btn p" id="pin-ok" style="margin-top:8px">Entrar</button>
+</div>
+
+<div id="app">
+  <div class="card">
+    <h2>Resumen</h2>
+    <div class="stats" id="stats"></div>
+    <div class="bar" style="margin-top:14px">
+      <label>Fecha de corte<input type="date" id="hoy"></label>
+      <label>Meta de sesiones del ciclo<input type="number" id="meta" min="1" value="1" style="width:110px"></label>
+      <button class="btn s" id="btn-recalc" style="align-self:flex-end">Actualizar datos</button>
+    </div>
+    <div class="nota">Solo se generan reportes para familias de Campogrande (incluye las de Campogrande y Thezia). Las sesiones de Thezia a las que asistieron aparecen como asistidas y no cuentan como faltas.</div>
+  </div>
+
+  <div class="card">
+    <h2>Descargar</h2>
+    <div class="bar">
+      <button class="btn p" id="btn-zip">ZIP · un PDF por familia</button>
+      <button class="btn p" id="btn-print">PDF combinado para imprimir</button>
+    </div>
+    <div class="nota">El ZIP incluye un archivo Resumen.csv con correos y estado de cada familia (útil para compartir por WhatsApp). El PDF combinado va ordenado por apellido, con cada reporte en su propia hoja.</div>
+  </div>
+
+  <div class="card">
+    <h2>Enviar por correo</h2>
+    <div class="bar">
+      <label>Correo de prueba<input type="email" id="prueba" placeholder="tu@correo.com" style="width:260px"></label>
+      <button class="btn s" id="btn-prueba" style="align-self:flex-end">Enviar 3 reportes de prueba</button>
+    </div>
+    <div class="nota">La prueba manda 3 reportes de ejemplo (uno de cada tipo) solo al correo indicado; no se marcan como enviados.</div>
+    <hr style="border:0;border-top:1px solid #e3edf1;margin:14px 0">
+    <div class="bar">
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="reenviar"> Incluir familias a las que ya se envió</label>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button class="btn v" id="btn-enviar">Enviar a las familias</button>
+      <button class="btn a" id="btn-parar" disabled>Pausar</button>
+    </div>
+    <div class="nota" id="nota-envio"></div>
+  </div>
+
+  <div class="card" id="card-prog" style="display:none">
+    <h2 id="prog-t">Progreso</h2>
+    <div class="prog"><div id="prog-b"></div></div>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>Familias</h2>
+    <input type="text" id="buscar" placeholder="Buscar apellido…" style="width:100%">
+    <div class="tabla"><table><thead><tr><th>Familia</th><th>Colegio</th><th>Asistidas</th><th>Próximas</th><th>Correo</th><th>Enviado</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+</div>
+</main>
+
+<script>
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycby-Z9yZAgIrumq_RVqNujRFn0lEbDXVWXU2wWRT6m955oafGmkJ3eDPKf3VIitzMBDj/exec";
+const AMBOS = "Campogrande y Thezia";
+const $ = id => document.getElementById(id);
+let pin = "", D = null, FAMS = [], enviados = new Set(), parar = false, ocupado = false;
+const A = window.REPORTE_ASSETS;
+
+function clave(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+function hoyLocal() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function esperar() { return new Promise(r => setTimeout(r, 0)); }
+function log(t) { const l = $("log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; }
+function prog(t, f) { $("card-prog").style.display = "block"; $("prog-t").textContent = t; $("prog-b").style.width = Math.round(f * 100) + "%"; }
+
+async function api(params) {
+  const r = await fetch(WEBAPP_URL + "?" + new URLSearchParams(params));
+  return r.json();
+}
+async function post(obj) {
+  const r = await fetch(WEBAPP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(obj) });
+  return r.json();
+}
+
+// ---------- datos ----------
+async function cargarDatos() {
+  const d = await api({ action: "admin_reporte", pin: pin });
+  if (!d.ok) throw new Error(d.error || "error");
+  D = d;
+  enviados = new Set(d.enviados || []);
+  const marca = {};
+  d.filas.forEach(r => { (marca[r.f] = marca[r.f] || []).push(r.e); });
+  const recon = {};
+  d.recon.forEach(r => { (recon[clave(r.a)] = recon[clave(r.a)] || []).push({ concepto: r.concepto }); });
+  FAMS = d.familias.filter(f => f.c === "Campogrande" || f.c === AMBOS)
+    .map(f => ({ id: f.id, a: f.a, c: f.c, g: f.g, e: f.e, asistidas: marca[f.id] || [], recon: recon[clave(f.a)] || [] }))
+    .sort((x, y) => x.a.localeCompare(y.a, "es"));
+}
+function ctx() {
+  return { hoy: $("hoy").value || hoyLocal(), eventos: D.eventos, logo: A.logo, icon: A.icon, logoRatio: A.ratio, metaSesiones: parseInt($("meta").value, 10) || 1 };
+}
+function crear() {
+  const d = new window.jspdf.jsPDF({ unit: "pt", format: "letter", compress: true });
+  Reporte.registrar(d, A.fuentes);
+  return d;
+}
+function correos(f) { return String(f.e || "").split(/[;,\s]+/).filter(x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)); }
+function nombreArchivo(f) { return ("Familia " + f.a).replace(/[\\/:*?"<>|]/g, "").trim() + ".pdf"; }
+
+function pintar() {
+  const c = ctx();
+  FAMS.forEach(f => { f._cls = Reporte.clasificar(f, c.eventos, c.hoy); });
+  const con = FAMS.filter(f => f._cls.participa).length, sin = FAMS.length - con;
+  const conCorreo = FAMS.filter(f => correos(f).length).length;
+  const pend = FAMS.filter(f => correos(f).length && !enviados.has(f.id)).length;
+  $("stats").innerHTML = [["Familias Campogrande", FAMS.length], ["Con asistencia / reconocimiento", con], ["Sin asistencia", sin], ["Con correo", conCorreo], ["Sin correo", FAMS.length - conCorreo],
+    ["Ya enviados", FAMS.filter(f => enviados.has(f.id)).length], ["Correos disponibles hoy", D.cuotaCorreo]].map(x => '<div class="stat"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>").join("");
+  $("nota-envio").textContent = "Se enviarán " + pend + " correos (familias con correo y aún sin envío). Límite diario de Google disponible: " + D.cuotaCorreo + ". Si no alcanza, el envío se detiene y puede continuar mañana.";
+  tabla();
+}
+function tabla() {
+  const q = clave($("buscar").value);
+  const filas = FAMS.filter(f => !q || clave(f.a).includes(q)).slice(0, 600);
+  const tb = $("tbody"); tb.textContent = "";
+  filas.forEach(f => {
+    const tr = document.createElement("tr");
+    const cs = correos(f);
+    tr.innerHTML = "<td>" + f.a.replace(/</g, "&lt;") + "</td><td>" + f.c + "</td><td>" + f._cls.asistidas.length + "</td><td>" + f._cls.proximas.length + "</td><td>" +
+      (cs.length ? cs.length + (cs.length > 1 ? " correos" : " correo") : '<span class="warn">Sin correo</span>') + "</td><td>" + (enviados.has(f.id) ? '<span class="ok">✓</span>' : "") + "</td><td></td>";
+    const b = document.createElement("button"); b.className = "btn s"; b.textContent = "Ver PDF"; b.style.padding = "4px 10px";
+    b.onclick = () => verPdf(f);
+    tr.lastChild.appendChild(b);
+    tb.appendChild(tr);
+  });
+}
+function verPdf(f) {
+  const r = Reporte.generar(crear, f, ctx());
+  window.open(r.doc.output("bloburl"), "_blank");
+}
+
+// ---------- ZIP y PDF combinado ----------
+function ocupar(si) { ocupado = si; ["btn-zip", "btn-print", "btn-enviar", "btn-prueba"].forEach(i => $(i).disabled = si); }
+function bajar(blob, nombre) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+async function hacerZip() {
+  if (ocupado) return; ocupar(true); $("log").textContent = "";
+  try {
+    const zip = new JSZip(), usados = {}, c = ctx(), csv = ["Apellidos;Colegio;Sesiones asistidas;Próximas;Reporte;Correos;Archivo"];
+    for (let i = 0; i < FAMS.length; i++) {
+      const f = FAMS[i], r = Reporte.generar(crear, f, c);
+      let n = nombreArchivo(f); usados[n] = (usados[n] || 0) + 1;
+      if (usados[n] > 1) n = n.replace(".pdf", " (" + usados[n] + ").pdf");
+      zip.file(n, r.doc.output("arraybuffer"));
+      csv.push([f.a, f.c, r.cls.asistidas.length, r.cls.proximas.length, r.cls.participa ? "Participó" : "Sin asistencia", correos(f).join(" "), n].join(";"));
+      prog("Generando PDFs… " + (i + 1) + " de " + FAMS.length, (i + 1) / FAMS.length);
+      if (i % 5 === 0) await esperar();
+    }
+    zip.file("Resumen.csv", "﻿" + csv.join("\n"));
+    prog("Comprimiendo…", 1);
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+    bajar(blob, "Reportes_Familias_Campogrande.zip");
+    prog("Listo: ZIP descargado (" + FAMS.length + " reportes).", 1);
+  } catch (e) { log("Error: " + e.message); } finally { ocupar(false); }
+}
+async function hacerPrint() {
+  if (ocupado) return; ocupar(true); $("log").textContent = "";
+  try {
+    const c = ctx(), doc = crear();
+    for (let i = 0; i < FAMS.length; i++) {
+      const f = FAMS[i], modo = Reporte.generar(crear, f, c).modo;
+      Reporte.agregar(doc, f, c, modo, i === 0);
+      prog("Armando PDF… " + (i + 1) + " de " + FAMS.length, (i + 1) / FAMS.length);
+      if (i % 5 === 0) await esperar();
+    }
+    doc.save("Reportes_Familias_Campogrande_IMPRESION.pdf");
+    prog("Listo: PDF combinado descargado (" + doc.getNumberOfPages() + " páginas).", 1);
+  } catch (e) { log("Error: " + e.message); } finally { ocupar(false); }
+}
+
+// ---------- correo ----------
+async function enviarUna(f, to, prueba) {
+  const r = Reporte.generar(crear, f, ctx());
+  const b64 = r.doc.output("datauristring").split(",").pop();
+  return post({ action: "admin_enviar", pin: pin, to: to, prueba: !!prueba, familia: f.id, apellidos: f.a, tipo: r.cls.participa ? "asistio" : "no", archivo: nombreArchivo(f), pdf: b64 });
+}
+async function enviarPrueba() {
+  const to = $("prueba").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { alert("Escribe un correo de prueba válido."); return; }
+  const muestra = [FAMS.find(f => f._cls.asistidas.length > 0), FAMS.find(f => !f._cls.participa), FAMS.find(f => f._cls.recon.length > 0)].filter(Boolean);
+  const unicos = [...new Set(muestra)];
+  ocupar(true); $("log").textContent = "";
+  try {
+    for (let i = 0; i < unicos.length; i++) {
+      prog("Enviando prueba " + (i + 1) + " de " + unicos.length, i / unicos.length);
+      const r = await enviarUna(unicos[i], to, true);
+      log((r.ok ? "✓ " : "✗ ") + unicos[i].a + (r.ok ? "" : " — " + r.error));
+    }
+    prog("Prueba enviada a " + to, 1);
+  } catch (e) { log("Error: " + e.message); } finally { ocupar(false); }
+}
+async function enviarTodas() {
+  const lista = FAMS.filter(f => correos(f).length && ($("reenviar").checked || !enviados.has(f.id)));
+  if (!lista.length) { alert("No hay familias pendientes de envío."); return; }
+  if (!confirm("Se enviarán " + lista.length + " correos a las familias. ¿Continuar?\n\nTip: haz primero el envío de prueba.")) return;
+  ocupar(true); parar = false; $("btn-parar").disabled = false; $("log").textContent = "";
+  let ok = 0, mal = 0;
+  try {
+    for (let i = 0; i < lista.length; i++) {
+      if (parar) { log("Pausado."); break; }
+      const f = lista[i];
+      prog("Enviando… " + (i + 1) + " de " + lista.length, i / lista.length);
+      let r;
+      try { r = await enviarUna(f, correos(f).join(";"), false); } catch (e) { r = { ok: false, error: "red" }; }
+      if (r.ok) { ok++; enviados.add(f.id); } else { mal++; log("✗ " + f.a + " — " + r.error); if (r.error === "cuota") { log("Se agotó el límite diario de correos."); break; } }
+    }
+    prog("Terminado: " + ok + " enviados, " + mal + " con error.", 1);
+    log("Enviados: " + ok + " · Con error: " + mal);
+  } finally { ocupar(false); $("btn-parar").disabled = true; try { await cargarDatos(); } catch (e) {} pintar(); }
+}
+
+// ---------- inicio ----------
+async function entrar() {
+  pin = $("pin").value; $("gate-msg").textContent = "Cargando…";
+  try {
+    await cargarDatos();
+    sessionStorage.setItem("pin_rep", pin);
+    $("gate").style.display = "none"; $("app").style.display = "block";
+    $("hoy").value = hoyLocal();
+    pintar();
+  } catch (e) { $("gate-msg").textContent = e.message === "pin" ? "PIN incorrecto." : "No se pudo conectar."; }
+}
+$("pin-ok").onclick = entrar;
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+$("btn-zip").onclick = hacerZip;
+$("btn-print").onclick = hacerPrint;
+$("btn-prueba").onclick = enviarPrueba;
+$("btn-enviar").onclick = enviarTodas;
+$("btn-parar").onclick = () => { parar = true; };
+$("buscar").addEventListener("input", tabla);
+$("hoy").addEventListener("change", pintar);
+$("meta").addEventListener("change", pintar);
+$("btn-recalc").onclick = async () => { try { await cargarDatos(); pintar(); } catch (e) { alert("No se pudo actualizar."); } };
+const pg = sessionStorage.getItem("pin_rep"); if (pg) { $("pin").value = pg; entrar(); }
+</script>
+</body>
+</html>
