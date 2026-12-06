@@ -95,6 +95,7 @@ details summary{cursor:pointer;font-family:'Montserrat';font-weight:700;padding:
     <select id="sel-evento"></select>
     <button class="btn p sm" id="btn-xl-evento">Excel del evento</button>
     <button class="btn p sm" id="btn-xl-general">Excel general</button>
+    <button class="btn p sm" id="btn-reportes">Reportes para familias</button>
   </div>
   <div class="msg" id="admin-msg"></div>
   <div class="cards" id="cards"></div>
@@ -560,6 +561,7 @@ $("btn-salir").addEventListener("click", salirAdmin);
 $("sel-evento").addEventListener("change", e => { seleccion = e.target.value; refrescarAdmin(); });
 $("btn-xl-evento").addEventListener("click", excelEvento);
 $("btn-xl-general").addEventListener("click", excelGeneral);
+$("btn-reportes").addEventListener("click", () => window.open("reportes.html", "_blank"));
 
 eventoId = lsGet("evento");
 cargar();
